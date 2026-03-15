@@ -1,0 +1,16 @@
+services:
+  timescaledb:
+    image: timescale/timescaledb:latest-pg16
+    container_name: qynt-timescaledb
+    environment:
+      POSTGRES_DB: qynt
+      POSTGRES_USER: qynt
+      POSTGRES_PASSWORD: qynt
+    ports:
+      - "5432:5432"
+    volumes:
+      - qynt-data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+volumes:
+  qynt-data:
