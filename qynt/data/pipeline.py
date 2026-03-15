@@ -64,7 +64,9 @@ def _build_stock_info(stocks_df: Any) -> list[dict[str, Any]]:
     return records
 
 
-def run_full_pipeline(pool: ConnectionPool) -> None:
+def run_full_pipeline(
+    pool: ConnectionPool, symbols: list[str] | None = None
+) -> None:
     """Full backfill: fetch all history for all A-share stocks."""
     with pool.connection() as conn:
         init_schema(conn)
@@ -89,14 +91,16 @@ def run_full_pipeline(pool: ConnectionPool) -> None:
     except Exception:
         logger.warning("Failed to fetch industry mappings, continuing...")
 
-    # Step 3: Fetch daily bars for all stocks
-    logger.info("Step 3: Fetching daily bars for %d stocks...", len(stock_records))
-    symbols = [s["symbol"] for s in stock_records]
+    # Step 3: Fetch daily bars
+    target_symbols = symbols if symbols else [s["symbol"] for s in stock_records]
+    logger.info("Step 3: Fetching daily bars for %d stocks...", len(target_symbols))
     end = date.today().strftime("%Y%m%d")
-    _fetch_bars_for_symbols(pool, symbols, "19900101", end, stock_info_map)
+    _fetch_bars_for_symbols(pool, target_symbols, "19900101", end, stock_info_map)
 
 
-def run_incremental(pool: ConnectionPool, target_date: date) -> None:
+def run_incremental(
+    pool: ConnectionPool, target_date: date, symbols: list[str] | None = None
+) -> None:
     """Incremental update: fetch bars for a specific date."""
     with pool.connection() as conn:
         init_schema(conn)
@@ -112,15 +116,25 @@ def run_incremental(pool: ConnectionPool, target_date: date) -> None:
 
     # Step 2: Fetch daily bars for target date
     date_str = target_date.strftime("%Y%m%d")
+    target_symbols = symbols if symbols else [s["symbol"] for s in stock_records]
     logger.info("Step 2: Fetching daily bars for %s...", target_date)
-    symbols = [s["symbol"] for s in stock_records]
-    _fetch_bars_for_symbols(pool, symbols, date_str, date_str, stock_info_map)
+    _fetch_bars_for_symbols(pool, target_symbols, date_str, date_str, stock_info_map)
 
 
-def run_incremental_auto(pool: ConnectionPool) -> None:
-    """Incremental from last ingested date to yesterday."""
-    yesterday = date.today() - timedelta(days=1)
-    run_incremental(pool, yesterday)
+def _last_trading_day() -> date:
+    """Find the most recent trading day (skip weekends)."""
+    d = date.today() - timedelta(days=1)
+    while d.weekday() >= 5:  # 5=Saturday, 6=Sunday
+        d -= timedelta(days=1)
+    return d
+
+
+def run_incremental_auto(
+    pool: ConnectionPool, symbols: list[str] | None = None
+) -> None:
+    """Incremental from last ingested date to last trading day."""
+    target = _last_trading_day()
+    run_incremental(pool, target, symbols=symbols)
 
 
 def _fetch_bars_for_symbols(

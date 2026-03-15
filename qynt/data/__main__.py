@@ -45,18 +45,20 @@ def main() -> None:
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     )
 
+    symbols = args.symbols.split(",") if args.symbols else None
+
     pool = get_pool()
     try:
         if args.full:
-            run_full_pipeline(pool)
+            run_full_pipeline(pool, symbols=symbols)
         elif args.date:
             target = datetime.strptime(args.date, "%Y-%m-%d").date()
-            run_incremental(pool, target)
+            run_incremental(pool, target, symbols=symbols)
         else:
-            # Default: incremental for yesterday
+            # Default: incremental for last trading day
             from qynt.data.pipeline import run_incremental_auto
 
-            run_incremental_auto(pool)
+            run_incremental_auto(pool, symbols=symbols)
     except KeyboardInterrupt:
         print("\nInterrupted by user")
         sys.exit(1)

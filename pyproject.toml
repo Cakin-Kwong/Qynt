@@ -27,6 +27,10 @@ dev = [
 broker = [
     "vnpy>=4.0",
 ]
+web = [
+    "streamlit>=1.30",
+    "plotly>=5.18",
+]
 
 [tool.ruff]
 target-version = "py311"

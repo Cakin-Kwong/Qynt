@@ -1,4 +1,4 @@
-.PHONY: setup db-up db-down db-init test test-unit test-integration ingest lint
+.PHONY: setup db-up db-down db-init test test-unit test-integration ingest lint web
 
 setup:
 	@command -v docker >/dev/null 2>&1 || { echo "Docker is required. Install: https://docs.docker.com/get-docker/"; exit 1; }
@@ -33,3 +33,6 @@ ingest:
 lint:
 	ruff check qynt/ tests/
 	mypy qynt/
+
+web:
+	streamlit run qynt/web/app.py
